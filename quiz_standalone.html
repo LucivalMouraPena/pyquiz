@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PyQuiz — Aprenda Python Jogando</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:       #0d0f14;
+      --bg-card:       #13161e;
+      --bg-card-hover: #181b26;
+      --bg-option:     #1a1d28;
+      --accent:        #6c63ff;
+      --accent-glow:   rgba(108, 99, 255, 0.25);
+      --green:         #22c55e;
+      --green-bg:      rgba(34, 197, 94, 0.15);
+      --red:           #ef4444;
+      --red-bg:        rgba(239, 68, 68, 0.15);
+      --text-primary:  #f0f0f6;
+      --text-secondary:#8b8fa8;
+      --text-muted:    #4a4d62;
+      --border:        rgba(255, 255, 255, 0.07);
+      --border-hover:  rgba(108, 99, 255, 0.4);
+      --radius-sm:     8px;
+      --radius-md:     14px;
+      --radius-lg:     20px;
+      --font-ui:       'Sora', sans-serif;
+      --font-code:     'JetBrains Mono', monospace;
+      --transition:    0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+
+    .container { width: 100%; max-width: 680px; }
+
+    /* HEADER */
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 0 28px;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      font-family: var(--font-code); font-size: 20px; color: var(--accent);
+      background: rgba(108,99,255,0.12); padding: 6px 10px;
+      border-radius: var(--radius-sm); letter-spacing: -1px;
+    }
+    .logo-text { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .score-badge {
+      background: rgba(108,99,255,0.12); border: 1px solid rgba(108,99,255,0.3);
+      border-radius: 999px; padding: 6px 18px; font-size: 15px;
+      font-weight: 600; color: var(--accent);
+    }
+    .pts-label { color: var(--text-secondary); font-weight: 400; font-size: 13px; }
+
+    /* PROGRESSO */
+    .progress-wrapper { margin-bottom: 32px; }
+    .progress-track {
+      height: 6px; background: rgba(255,255,255,0.07);
+      border-radius: 999px; overflow: hidden; margin-bottom: 8px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .progress-info { display: flex; justify-content: flex-end; }
+    .q-counter { font-size: 13px; color: var(--text-secondary); font-family: var(--font-code); }
+
+    /* CARD PERGUNTA */
+    .question-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 32px; margin-bottom: 16px;
+      animation: fadeSlideIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .tema-badge {
+      display: inline-block; font-size: 11px; font-family: var(--font-code);
+      text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent);
+      background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.2);
+      border-radius: var(--radius-sm); padding: 3px 10px; margin-bottom: 16px;
+    }
+    .question-text {
+      font-size: 19px; font-weight: 600; line-height: 1.55;
+      color: var(--text-primary); white-space: pre-wrap;
+    }
+
+    /* ALTERNATIVAS */
+    .options-grid { display: grid; gap: 10px; margin-top: 28px; }
+    .option-btn {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--bg-option); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px 20px;
+      cursor: pointer; text-align: left; color: var(--text-primary);
+      font-family: var(--font-ui); font-size: 15px; width: 100%;
+      transition: background var(--transition), border-color var(--transition), transform var(--transition);
+    }
+    .option-btn:hover:not(:disabled) {
+      background: var(--bg-card-hover); border-color: var(--border-hover);
+      transform: translateX(4px);
+    }
+    .option-btn:disabled { cursor: default; }
+    .option-letter {
+      display: flex; align-items: center; justify-content: center;
+      min-width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(255,255,255,0.06); font-size: 13px; font-weight: 600;
+      font-family: var(--font-code); color: var(--text-secondary); flex-shrink: 0;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* Feedback de resposta */
+    .option-btn.correct { background: var(--green-bg); border-color: var(--green); }
+    .option-btn.correct .option-letter { background: var(--green); color: #fff; }
+    .option-btn.wrong { background: var(--red-bg); border-color: var(--red); }
+    .option-btn.wrong .option-letter { background: var(--red); color: #fff; }
+
+    /* Caixa de feedback */
+    .feedback-box {
+      border-radius: var(--radius-md); padding: 14px 18px;
+      font-size: 14px; font-weight: 500;
+      display: flex; align-items: center; gap: 10px;
+      animation: fadeSlideIn 0.25s ease;
+    }
+    .feedback-box.correct-feedback {
+      background: var(--green-bg); color: var(--green);
+      border: 1px solid rgba(34,197,94,0.3);
+    }
+    .feedback-box.wrong-feedback {
+      background: var(--red-bg); color: #f87171;
+      border: 1px solid rgba(239,68,68,0.3);
+    }
+    .feedback-icon { font-size: 20px; }
+
+    /* Botão próxima */
+    .next-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 16px; background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius-md); font-size: 15px;
+      font-weight: 600; font-family: var(--font-ui); cursor: pointer;
+      margin-top: 16px; transition: background var(--transition), transform var(--transition);
+      animation: fadeSlideIn 0.3s ease;
+    }
+    .next-btn:hover { background: #5b52e0; transform: translateY(-2px); }
+    .next-btn:active { transform: translateY(0); }
+
+    /* Tela de resultado */
+    .result-screen {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 48px 32px; text-align: center;
+      animation: fadeSlideIn 0.4s ease;
+    }
+    .result-screen.hidden { display: none; }
+    .result-emoji { font-size: 56px; margin-bottom: 16px; }
+    .result-level {
+      font-size: 13px; font-family: var(--font-code);
+      text-transform: uppercase; letter-spacing: 2px;
+      color: var(--accent); margin-bottom: 8px;
+    }
+    .result-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .result-subtitle { color: var(--text-secondary); font-size: 15px; margin-bottom: 32px; }
+    .result-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 12px; margin-bottom: 32px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px 12px;
+    }
+    .stat-value { font-size: 28px; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .restart-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 40px; background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius-md); font-size: 15px;
+      font-weight: 600; font-family: var(--font-ui); cursor: pointer;
+      transition: background var(--transition), transform var(--transition);
+    }
+    .restart-btn:hover { background: #5b52e0; transform: translateY(-2px); }
+
+    /* Tela de loading */
+    .loading-text { color: var(--text-secondary); text-align: center; padding: 60px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">
+        <span class="logo-icon">{ }</span>
+        <span class="logo-text">PyQuiz</span>
+      </div>
+      <div class="score-badge">
+        <span id="score-display">0</span><span class="pts-label"> pts</span>
+      </div>
+    </div>
+
+    <div class="progress-wrapper">
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <div class="progress-info">
+        <span id="q-counter" class="q-counter"></span>
+      </div>
+    </div>
+
+    <div id="quiz-area"></div>
+    <div id="result-screen" class="result-screen hidden"></div>
+  </div>
+
+  <script>
+    // ────────────────────────────────────────────────────────
+    //  BANCO DE PERGUNTAS (22 perguntas sobre Python)
+    // ────────────────────────────────────────────────────────
+    const QUESTIONS = [
+      // TIPOS DE DADOS
+      { q: "Qual é o tipo de dado do valor retornado por type(3.14)?", opts: ["int","float","str","bool"], answer: 1, tema: "tipos" },
+      { q: "O que a função len() retorna quando chamada em uma string vazia \"\"?", opts: ["None","False","0","-1"], answer: 2, tema: "tipos" },
+      { q: "Qual é o resultado de bool(0) em Python?", opts: ["True","False","0","None"], answer: 1, tema: "tipos" },
+      // CONDICIONAIS
+      { q: "O que será impresso?\n\nx = 10\nif x > 5:\n    print('A')\nelse:\n    print('B')", opts: ["B","A","AB","Nada"], answer: 1, tema: "condicionais" },
+      { q: "Qual operador verifica se dois valores são iguais em Python?", opts: ["=","!=","==","=>"], answer: 2, tema: "condicionais" },
+      { q: "O que 'elif' significa em Python?", opts: ["Else if (senão se)","Else loop","Exit if","End if"], answer: 0, tema: "condicionais" },
+      // LOOPS
+      { q: "Qual palavra-chave encerra um loop imediatamente em Python?", opts: ["stop","exit","return","break"], answer: 3, tema: "loops" },
+      { q: "Quantas vezes o loop 'for i in range(3)' executa?", opts: ["2","3","4","0"], answer: 1, tema: "loops" },
+      { q: "O que 'continue' faz dentro de um loop?", opts: ["Encerra o loop completamente","Pula para a próxima iteração","Reinicia o loop do zero","Não faz nada"], answer: 1, tema: "loops" },
+      // LISTAS
+      { q: "Como adicionar o número 5 ao final de uma lista chamada 'nums'?", opts: ["nums.add(5)","nums.insert(5)","nums.append(5)","nums.push(5)"], answer: 2, tema: "listas" },
+      { q: "Qual é o índice do primeiro elemento de uma lista em Python?", opts: ["1","-1","0","None"], answer: 2, tema: "listas" },
+      { q: "O que lista[1:3] retorna para lista = [10, 20, 30, 40]?", opts: ["[10, 20]","[20, 30]","[20, 30, 40]","[10, 20, 30]"], answer: 1, tema: "listas" },
+      // DICIONÁRIOS
+      { q: "Como acessar o valor da chave 'nome' em:\npessoa = {'nome': 'Ana', 'idade': 25}", opts: ["pessoa.nome","pessoa['nome']","pessoa[0]","pessoa->nome"], answer: 1, tema: "dicionários" },
+      { q: "Qual método retorna todas as chaves de um dicionário?", opts: ["dict.values()","dict.items()","dict.keys()","dict.all()"], answer: 2, tema: "dicionários" },
+      // FUNÇÕES
+      { q: "O que a palavra-chave 'return' faz em uma função?", opts: ["Imprime um valor","Encerra o programa","Devolve um valor ao chamador","Cria uma variável global"], answer: 2, tema: "funções" },
+      { q: "Como definir uma função chamada 'somar' que aceita dois parâmetros a e b?", opts: ["function somar(a, b):","def somar(a, b):","func somar(a, b):","define somar(a, b):"], answer: 1, tema: "funções" },
+      // CLASSES
+      { q: "Qual método especial é chamado automaticamente ao criar um objeto de uma classe?", opts: ["__start__","__new__","__init__","__create__"], answer: 2, tema: "classes" },
+      { q: "O que 'self' representa dentro de um método de classe?", opts: ["Uma variável global","A referência à instância atual","O nome da classe","O módulo importado"], answer: 1, tema: "classes" },
+      // IMPORTS
+      { q: "Como importar apenas a função 'sqrt' do módulo 'math'?", opts: ["import sqrt from math","import math.sqrt","from math import sqrt","include math.sqrt"], answer: 2, tema: "imports" },
+      // ERROS
+      { q: "Qual bloco garante que um código rode mesmo que ocorra um erro?", opts: ["except","else","finally","catch"], answer: 2, tema: "erros" },
+      { q: "Qual exceção é levantada ao tentar dividir por zero em Python?", opts: ["ValueError","TypeError","ZeroDivisionError","ArithmeticError"], answer: 2, tema: "erros" },
+      // ARQUIVOS
+      { q: "Qual modo abre um arquivo apenas para leitura em Python?", opts: ["'w'","'a'","'r'","'x'"], answer: 2, tema: "arquivos" },
+      { q: "Por que usar 'with open(arquivo) as f:' ao ler arquivos?", opts: ["É mais rápido que open() normal","Fecha o arquivo automaticamente ao terminar","Permite ler arquivos binários","É obrigatório em Python 3"], answer: 1, tema: "arquivos" },
+    ];
+
+    // ────────────────────────────────────────────────────────
+    //  CONTROLE DO CICLO DE PERGUNTAS
+    //  Evita repetição entre rodadas até esgotar o banco
+    // ────────────────────────────────────────────────────────
+    let usedIndices = [];
+
+    function getNextRound() {
+      const total = QUESTIONS.length;
+      let available = Array.from({length: total}, (_, i) => i)
+                           .filter(i => !usedIndices.includes(i));
+      if (available.length < 5) {
+        usedIndices = [];
+        available = Array.from({length: total}, (_, i) => i);
+      }
+      // random.sample equivalente em JS
+      const shuffled = available.sort(() => Math.random() - 0.5);
+      const chosen   = shuffled.slice(0, 5);
+      usedIndices.push(...chosen);
+      return chosen.map(i => QUESTIONS[i]);
+    }
+
+    // ────────────────────────────────────────────────────────
+    //  ESTADO DO QUIZ
+    // ────────────────────────────────────────────────────────
+    const state = { questions: [], current: 0, score: 0, answered: false };
+    const LETTERS = ['A', 'B', 'C', 'D'];
+
+    // Referências DOM
+    const quizArea     = document.getElementById('quiz-area');
+    const resultScreen = document.getElementById('result-screen');
+    const progressFill = document.getElementById('progress-fill');
+    const qCounter     = document.getElementById('q-counter');
+    const scoreDisplay = document.getElementById('score-display');
+
+    // ────────────────────────────────────────────────────────
+    //  INICIAR QUIZ
+    // ────────────────────────────────────────────────────────
+    function startQuiz() {
+      state.current  = 0;
+      state.score    = 0;
+      state.answered = false;
+      state.questions = getNextRound();
+      updateScore(0);
+      resultScreen.classList.add('hidden');
+      progressFill.style.width = '0%';
+      renderQuestion();
+    }
+
+    // ────────────────────────────────────────────────────────
+    //  RENDERIZAR PERGUNTA
+    // ────────────────────────────────────────────────────────
+    function renderQuestion() {
+      const q   = state.questions[state.current];
+      const num = state.current + 1;
+      state.answered = false;
+
+      progressFill.style.width = ((state.current / 5) * 100) + '%';
+      qCounter.textContent = `${num} / 5`;
+
+      const optionsHTML = q.opts.map((opt, i) => `
+        <button class="option-btn" onclick="selectOption(${i})" data-index="${i}">
+          <span class="option-letter">${LETTERS[i]}</span>
+          <span>${escapeHtml(opt)}</span>
+        </button>
+      `).join('');
+
+      quizArea.innerHTML = `
+        <div class="question-card">
+          <div class="tema-badge">${q.tema}</div>
+          <p class="question-text">${escapeHtml(q.q)}</p>
+          <div class="options-grid" id="options-grid">${optionsHTML}</div>
+          <div id="feedback-area" style="margin-top:16px"></div>
+        </div>
+      `;
+    }
+
+    // ────────────────────────────────────────────────────────
+    //  PROCESSAR RESPOSTA
+    // ────────────────────────────────────────────────────────
+    function selectOption(selectedIndex) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const q       = state.questions[state.current];
+      const correct = q.answer;
+      const buttons = document.querySelectorAll('.option-btn');
+      const feedback = document.getElementById('feedback-area');
+
+      buttons.forEach(btn => btn.disabled = true);
+      buttons[correct].classList.add('correct');
+
+      let feedbackHTML = '';
+      if (selectedIndex !== correct) {
+        buttons[selectedIndex].classList.add('wrong');
+        feedbackHTML = `
+          <div class="feedback-box wrong-feedback">
+            <span class="feedback-icon">✗</span>
+            <span>Errou! Resposta certa: <strong>${LETTERS[correct]}: ${escapeHtml(q.opts[correct])}</strong></span>
+          </div>`;
+      } else {
+        state.score += 20;
+        updateScore(state.score);
+        feedbackHTML = `
+          <div class="feedback-box correct-feedback">
+            <span class="feedback-icon">✓</span>
+            <span>Correto! +20 pontos</span>
+          </div>`;
+      }
+
+      const isLast = state.current === 4;
+      feedbackHTML += `
+        <button class="next-btn" onclick="${isLast ? 'showResult()' : 'nextQuestion()'}">
+          ${isLast ? '🏆 Ver Resultado' : 'Próxima Pergunta →'}
+        </button>`;
+
+      feedback.innerHTML = feedbackHTML;
+      progressFill.style.width = (((state.current + 1) / 5) * 100) + '%';
+    }
+
+    function nextQuestion() {
+      state.current++;
+      renderQuestion();
+    }
+
+    // ────────────────────────────────────────────────────────
+    //  TELA DE RESULTADO
+    // ────────────────────────────────────────────────────────
+    function showResult() {
+      const acertos = state.score / 20;
+      const erros   = 5 - acertos;
+
+      let level, emoji, desc;
+      if (acertos <= 2) {
+        level = 'Nível 1 — Iniciante';  emoji = '🌱';
+        desc  = 'Você está no começo da jornada. Continue praticando!';
+      } else if (acertos <= 4) {
+        level = 'Nível 2 — Intermediário'; emoji = '⚡';
+        desc  = 'Bom progresso! Você já domina conceitos importantes.';
+      } else {
+        level = 'Nível 3 — Avançado'; emoji = '🚀';
+        desc  = 'Mandou muito bem! Você domina Python na prática.';
+      }
+
+      quizArea.innerHTML = '';
+      progressFill.style.width = '100%';
+      resultScreen.classList.remove('hidden');
+      resultScreen.innerHTML = `
+        <div class="result-emoji">${emoji}</div>
+        <div class="result-level">${level}</div>
+        <h2 class="result-title">${acertos} de 5 acertos</h2>
+        <p class="result-subtitle">${desc}</p>
+        <div class="result-stats">
+          <div class="stat-card"><div class="stat-value">${acertos}</div><div class="stat-label">Corretas</div></div>
+          <div class="stat-card"><div class="stat-value">${erros}</div><div class="stat-label">Erradas</div></div>
+          <div class="stat-card"><div class="stat-value">${state.score}</div><div class="stat-label">Pontos</div></div>
+        </div>
+        <button class="restart-btn" onclick="startQuiz()">↺ Jogar Novamente</button>
+      `;
+    }
+
+    // ────────────────────────────────────────────────────────
+    //  UTILITÁRIOS
+    // ────────────────────────────────────────────────────────
+    function updateScore(value) { scoreDisplay.textContent = value; }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Iniciar ao carregar
+    startQuiz();
+  </script>
+</body>
+</html>
